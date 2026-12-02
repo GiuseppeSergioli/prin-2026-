@@ -29,6 +29,18 @@ INDEX = {
     "ordinary": "https://prin.mur.gov.it/Pages/Index/301",
     "hybrid": "https://prin.mur.gov.it/Pages/Index/321",
 }
+# Graduatorie uniche di macrosettore: con i fondi residui il MUR finanzia altri progetti
+# (scorrimento). Le Tabelle B contengono solo i progetti aggiunti, senza il settore ERC.
+# Questo elenco vale finché l'indice del MUR non le espone in modo riconoscibile; se l'indice
+# le riconosce, prevale l'indice.
+MANUAL_SOURCES = [
+    {"program": "ordinary", "sector": "LS-GU", "decreto": "",
+     "pdf": "https://www.mur.gov.it/sites/default/files/2026-12/LS_Tabella_B_Progetti%20finanziati%20graduatoria%20unica%20Macrosettore.pdf"},
+    {"program": "ordinary", "sector": "PE-GU", "decreto": "",
+     "pdf": "https://www.mur.gov.it/sites/default/files/2026-12/Tabella_B_Progetti%20finanziati%20macrosettore%20PE.pdf"},
+    {"program": "ordinary", "sector": "SH-GU", "decreto": "",
+     "pdf": "https://www.mur.gov.it/sites/default/files/2026-12/SH_Tabella%20B_Progetti%20Finanziati%20Graduatoria%20Unica%20Macrosettore.pdf"},
+]
 MONEY = r"(?:\d{1,3}(?:\.\d{3})*|\d+),\d{2}"
 CODE = r"2026[A-Z0-9]{6}"
 ROW = re.compile(
@@ -67,7 +79,12 @@ def norm(value: str) -> str:
 def category(text: str, program: str) -> str | None:
     if program == "ordinary":
         match = re.search(r"\bSETTORE\s*(PE|LS|SH)\s*(\d{1,2})\b", text, re.I)
-        return (match.group(1) + str(int(match.group(2)))).upper() if match else None
+        if match:
+            return (match.group(1) + str(int(match.group(2)))).upper()
+        macro = re.search(r"\bMACROSETTORE\s*(PE|LS|SH)\b", text, re.I)
+        if macro and re.search(r"GRADUATORIA\s+UNICA|SCORRIMENTO", text, re.I):
+            return macro.group(1).upper() + "-GU"
+        return None
     if re.search(r"CYBERSICUREZZA", text, re.I):
         return "CYB"
     if re.search(r"INTELLIGENZA\s+ARTIFICIALE|\(IA\)", text, re.I):
@@ -173,7 +190,7 @@ def project_titles(text: str) -> dict[str, str]:
 def parse_rows(text: str, item: dict, source: str, older: dict) -> list[dict]:
     # Flatten wrapped names and institutions; four amounts and the tax ID mark
     # the exact end of each unit. No subtotal matches this shape.
-    compact = norm(text)
+    compact = norm(text.replace('€', ' '))
     titles = project_titles(text)
     units = []
     previous_names = {u['project']: u.get('titolo', '') for u in older.get('units', [])}
@@ -247,6 +264,10 @@ def refresh(force: bool = False) -> dict:
         except Exception as exc:
             warnings.append(f"Indice {program}: {exc}")
             discovered = []
+        indexed = bool(discovered)  # l'indice è stato letto davvero (non solo l'elenco manuale)
+        if program == 'ordinary':
+            have = {d['sector'] for d in discovered}
+            discovered += [dict(m) for m in MANUAL_SOURCES if m['sector'] not in have]
         known = {k: v for k, v in old_sources.items() if k[0] == program}
         for item in discovered:
             key = (program, item['sector'])
@@ -254,7 +275,7 @@ def refresh(force: bool = False) -> dict:
             if previous and key in known:
                 del known[key]
             try:
-                pdf = annex_url(request(item['page']), item['page'])
+                pdf = item.get('pdf') or annex_url(request(item['page']), item['page'])
                 content = request(pdf)
                 fingerprint = hashlib.sha256(content).hexdigest()
                 if (not force and previous and previous.get('decreto') == item['decreto']
@@ -282,8 +303,15 @@ def refresh(force: bool = False) -> dict:
             sources.append(previous)
             units.extend(old_units.get(key, []))
             coverage[program].append(key[1])
-            if discovered:
+            if indexed:
                 warnings.append(f"{program}/{key[1]}: già acquisito, non più nell'indice; verifica richiesta")
+    # Una graduatoria unica non deve contare due volte un'unità già presente in un settore.
+    by_code = {}
+    for u in units:
+        seen = by_code.get(u['unit'])
+        if seen is None or (seen['sector'].endswith('-GU') and not u['sector'].endswith('-GU')):
+            by_code[u['unit']] = u
+    units = list(by_code.values())
     if not sources or not units:
         raise RuntimeError("Nessun risultato valido: conservata la fotografia precedente")
     snapshot.update({
