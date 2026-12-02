@@ -15,7 +15,10 @@
     IA: 'Intelligenza artificiale',
     'HIGH-PERFORMANCE-COMPUTING': 'High-performance computing',
     'INNOVATIVE-TECHNOLOGIES-AND-PATHWAY': 'Innovative technologies and pathway',
-    'QUANTUM-TECHNOLOGIES': 'Quantum technologies'
+    'QUANTUM-TECHNOLOGIES': 'Quantum technologies',
+    'LS-GU': 'LS · graduatoria unica',
+    'PE-GU': 'PE · graduatoria unica',
+    'SH-GU': 'SH · graduatoria unica'
   })[s] || s;
   const areaName = (a) => ({PE: 'Scienze fisiche e ingegneristiche', LS: 'Scienze della vita', SH: 'Scienze sociali e umanistiche', HYB: 'Trasversale · Hybrid'})[a] || a;
   const safeSource = (s) => { try { const u = new URL(s); return u.protocol === 'https:' && u.hostname === 'www.mur.gov.it' ? u.href : ''; } catch { return ''; } };
@@ -57,13 +60,14 @@
     const warnings = d.warnings || [];
     const check = checkLabel(d.checkedAt);
     $('statusLine').innerHTML = `<span class="status-badge ${warnings.length ? 'attention' : ''}">${warnings.length ? 'Copertura parziale' : 'Risultati acquisiti'}</span> Dati al ${escape(dateLabel(d.asOf))} · ${d.sources.length} allegati · ${escape(check)}`;
-    $('coverageLabel').textContent = `${d.coverage.ordinary.length} settori PRIN · ${d.coverage.hybrid.length} linee Hybrid`;
+    const guCount = d.coverage.ordinary.filter(c => c.endsWith('-GU')).length;
+    $('coverageLabel').textContent = `${d.coverage.ordinary.length - guCount} settori PRIN${guCount ? ` + ${guCount} graduatorie uniche` : ''} · ${d.coverage.hybrid.length} linee Hybrid`;
     $('sourceDate').textContent = `Dati al ${dateLabel(d.asOf)} · ${d.sources.length} documenti`;
     $('sourceState').textContent = `${d.provenance} ${check}.`;
     $('docCount').textContent = `(${d.sources.length})`;
     $('documents').innerHTML = [...d.sources].sort((a,b) => a.program.localeCompare(b.program) || a.sector.localeCompare(b.sector,'it',{numeric:true})).map(s => {
       const url = safeSource(s.pdf);
-      return url ? `<a href="${escape(url)}" target="_blank" rel="noopener noreferrer">${escape(programName(s.program))} · ${escape(sectorName(s.sector))} · DD ${escape(s.decreto)} ↗</a>` : '';
+      return url ? `<a href="${escape(url)}" target="_blank" rel="noopener noreferrer">${escape(programName(s.program))} · ${escape(sectorName(s.sector))}${s.decreto ? ` · DD ${escape(s.decreto)}` : ''} ↗</a>` : '';
     }).join('');
     $('sourceWarnings').hidden = !warnings.length;
     $('sourceWarnings').innerHTML = warnings.length ? `<strong>Documenti da verificare</strong><ul>${warnings.map(w => `<li>${escape(w)}</li>`).join('')}</ul>` : '';
@@ -83,7 +87,8 @@
     const narrowed = list.filter(u => controls.area.value === 'all' || area(u) === controls.area.value);
     const codes = (hybrid) => [...new Set(narrowed.filter(u => (u.program === 'hybrid') === hybrid).map(u => u.sector))];
     const lines = codes(true).sort((a,b) => sectorName(a).localeCompare(sectorName(b),'it'));
-    const sectors = codes(false).sort((a,b) => a.localeCompare(b,'it',{numeric:true}));
+    const sortKey = (c) => { const m = c.match(/^([A-Z]+)(\d+)?/); return [m[1], m[2] ? Number(m[2]) : 1000]; };
+    const sectors = codes(false).sort((a,b) => { const [ma,na] = sortKey(a), [mb,nb] = sortKey(b); return ma.localeCompare(mb) || na - nb; });
     sectorOptions(controls.sector, lines, sectors);
   }
   // Menu settore/linea: prima le linee Hybrid, poi i settori ordinari, in due gruppi con etichetta.
