@@ -18,7 +18,8 @@
     'QUANTUM-TECHNOLOGIES': 'Quantum technologies',
     'LS-GU': 'LS · graduatoria unica',
     'PE-GU': 'PE · graduatoria unica',
-    'SH-GU': 'SH · graduatoria unica'
+    'SH-GU': 'SH · graduatoria unica',
+    'HYB-GU': 'Graduatoria unica Hybrid'
   })[s] || s;
   const areaName = (a) => ({PE: 'Scienze fisiche e ingegneristiche', LS: 'Scienze della vita', SH: 'Scienze sociali e umanistiche', HYB: 'Trasversale · Hybrid'})[a] || a;
   const safeSource = (s) => { try { const u = new URL(s); return u.protocol === 'https:' && u.hostname === 'www.mur.gov.it' ? u.href : ''; } catch { return ''; } };
@@ -60,8 +61,9 @@
     const warnings = d.warnings || [];
     const check = checkLabel(d.checkedAt);
     $('statusLine').innerHTML = `<span class="status-badge ${warnings.length ? 'attention' : ''}">${warnings.length ? 'Copertura parziale' : 'Risultati acquisiti'}</span> Dati al ${escape(dateLabel(d.asOf))} · ${d.sources.length} allegati · ${escape(check)}`;
-    const guCount = d.coverage.ordinary.filter(c => c.endsWith('-GU')).length;
-    $('coverageLabel').textContent = `${d.coverage.ordinary.length - guCount} settori PRIN${guCount ? ` + ${guCount} graduatorie uniche` : ''} · ${d.coverage.hybrid.length} linee Hybrid`;
+    const isGU = (c) => c.endsWith('-GU');
+    const guCount = [...d.coverage.ordinary, ...d.coverage.hybrid].filter(isGU).length;
+    $('coverageLabel').textContent = `${d.coverage.ordinary.filter(c => !isGU(c)).length} settori PRIN · ${d.coverage.hybrid.filter(c => !isGU(c)).length} linee Hybrid${guCount ? ` · ${guCount} graduatorie uniche` : ''}`;
     $('sourceDate').textContent = `Dati al ${dateLabel(d.asOf)} · ${d.sources.length} documenti`;
     $('sourceState').textContent = `${d.provenance} ${check}.`;
     $('docCount').textContent = `(${d.sources.length})`;
@@ -86,7 +88,7 @@
     options(controls.area, areas, 'Tutte le aree', Object.fromEntries(areas.map(a => [a, areaName(a)])));
     const narrowed = list.filter(u => controls.area.value === 'all' || area(u) === controls.area.value);
     const codes = (hybrid) => [...new Set(narrowed.filter(u => (u.program === 'hybrid') === hybrid).map(u => u.sector))];
-    const lines = codes(true).sort((a,b) => sectorName(a).localeCompare(sectorName(b),'it'));
+    const lines = codes(true).sort((a,b) => a.endsWith('-GU') - b.endsWith('-GU') || sectorName(a).localeCompare(sectorName(b),'it'));
     const sortKey = (c) => { const m = c.match(/^([A-Z]+)(\d+)?/); return [m[1], m[2] ? Number(m[2]) : 1000]; };
     const sectors = codes(false).sort((a,b) => { const [ma,na] = sortKey(a), [mb,nb] = sortKey(b); return ma.localeCompare(mb) || na - nb; });
     sectorOptions(controls.sector, lines, sectors);
