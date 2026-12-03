@@ -40,7 +40,39 @@ MANUAL_SOURCES = [
      "pdf": "https://www.mur.gov.it/sites/default/files/2026-12/Tabella_B_Progetti%20finanziati%20macrosettore%20PE.pdf"},
     {"program": "ordinary", "sector": "SH-GU", "decreto": "",
      "pdf": "https://www.mur.gov.it/sites/default/files/2026-12/SH_Tabella%20B_Progetti%20Finanziati%20Graduatoria%20Unica%20Macrosettore.pdf"},
+    {"program": "hybrid", "sector": "HYB-GU", "decreto": "",
+     "pdf": "https://www.mur.gov.it/sites/default/files/2026-12/Tabella_B_Progetti%20finanziati%20per%20scorrimento%20graduatoria%20unica%20Hybrid.pdf"},
 ]
+# Nelle graduatorie uniche la Tabella B non indica il settore ERC né la linea tematica.
+# Il settore di ogni progetto ripescato si ricava dalla Tabella A (graduatoria finale) del
+# settore in cui era stato ammesso alla fase finale; i casi Hybrid sono stati verificati a mano.
+# Un progetto non elencato qui resta nella voce "graduatoria unica" del suo macrosettore.
+PROJECT_SECTOR = {
+    # LS
+    "2026PS4TRW": "LS1", "2026PL82Y3": "LS3", "2026PYLWNB": "LS4",
+    "2026PJ7KY5": "LS7", "2026PHA83C": "LS8",
+    # PE
+    "2026P5XAWZ": "PE7", "2026P4Z3FE": "PE7",
+    # SH
+    "2026PY37AP": "SH3", "2026PFKX9H": "SH5", "2026PFPATZ": "SH6", "2026P8EFMT": "SH6",
+    # Hybrid (SCRIBA, ROQI)
+    "2026HTZ983": "IA", "2026HN4FB7": "QUANTUM-TECHNOLOGIES",
+}
+
+
+def assign_sectors(units: list[dict], item: dict) -> list[dict]:
+    """Segna da quale graduatoria unica arrivano le unità e applica il settore noto."""
+    if not item['sector'].endswith('-GU'):
+        return units
+    for u in units:
+        u['fonte'] = item['sector']
+        sector = PROJECT_SECTOR.get(u['project'])
+        if sector:
+            u['sector'] = sector
+            u['group'] = sector[:2] if u['program'] == 'ordinary' else sector
+    return units
+
+
 MONEY = r"(?:\d{1,3}(?:\.\d{3})*|\d+),\d{2}"
 CODE = r"2026[A-Z0-9]{6}"
 ROW = re.compile(
@@ -91,7 +123,7 @@ def category(text: str, program: str) -> str | None:
         return "IA"
     match = re.search(r"LINEA\s+TEMATICA\s+(.+?)(?:\s*[-–]\s*(?:APPROVAZIONE|INDIVIDUAZIONE)|$)", text, re.I)
     if not match:
-        return None
+        return "HYB-GU" if re.search(r"GRADUATORIA\s+UNICA|SCORRIMENTO", text, re.I) else None
     plain = unicodedata.normalize("NFKD", match.group(1)).encode("ascii", "ignore").decode()
     return re.sub(r"[^A-Z0-9]+", "-", plain.upper()).strip("-")[:35]
 
@@ -244,7 +276,7 @@ def parse_annex(raw: bytes, item: dict, source: str, previous: dict | None, snap
         rows = parse_rows(text, item, source, snapshot)
         try:
             validate(rows, item, previous, text)
-            return rows
+            return assign_sectors(rows, item)
         except ValueError as exc:
             attempts.append(f"{len(rows)} righe: {exc}")
     raise ValueError("Estrazione non verificata (" + '; '.join(attempts) + ")")
@@ -253,9 +285,9 @@ def parse_annex(raw: bytes, item: dict, source: str, previous: dict | None, snap
 def refresh(force: bool = False) -> dict:
     snapshot = json.loads(DEST.read_text(encoding='utf-8'))
     old_sources = {(s['program'], s['sector']): s for s in snapshot['sources']}
-    old_units = {(u['program'], u['sector']): [] for u in snapshot['units']}
+    old_units = {}
     for u in snapshot['units']:
-        old_units[(u['program'], u['sector'])].append(u)
+        old_units.setdefault((u['program'], u.get('fonte', u['sector'])), []).append(u)
     sources, units, warnings, coverage = [], [], [], {'ordinary': [], 'hybrid': []}
     now = dt.datetime.now(dt.timezone.utc).isoformat(timespec='seconds')
     for program, url in INDEX.items():
@@ -265,9 +297,8 @@ def refresh(force: bool = False) -> dict:
             warnings.append(f"Indice {program}: {exc}")
             discovered = []
         indexed = bool(discovered)  # l'indice è stato letto davvero (non solo l'elenco manuale)
-        if program == 'ordinary':
-            have = {d['sector'] for d in discovered}
-            discovered += [dict(m) for m in MANUAL_SOURCES if m['sector'] not in have]
+        have = {d['sector'] for d in discovered}
+        discovered += [dict(m) for m in MANUAL_SOURCES if m['program'] == program and m['sector'] not in have]
         known = {k: v for k, v in old_sources.items() if k[0] == program}
         for item in discovered:
             key = (program, item['sector'])
@@ -280,7 +311,7 @@ def refresh(force: bool = False) -> dict:
                 fingerprint = hashlib.sha256(content).hexdigest()
                 if (not force and previous and previous.get('decreto') == item['decreto']
                         and previous.get('sha256') == fingerprint):
-                    current_units = old_units.get(key, [])
+                    current_units = assign_sectors(old_units.get(key, []), item)
                     current_source = previous
                 else:
                     current_units = parse_annex(content, item, pdf, previous, snapshot)
@@ -309,7 +340,7 @@ def refresh(force: bool = False) -> dict:
     by_code = {}
     for u in units:
         seen = by_code.get(u['unit'])
-        if seen is None or (seen['sector'].endswith('-GU') and not u['sector'].endswith('-GU')):
+        if seen is None or ('fonte' in seen and 'fonte' not in u):
             by_code[u['unit']] = u
     units = list(by_code.values())
     if not sources or not units:
