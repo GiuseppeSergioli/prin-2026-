@@ -60,6 +60,20 @@ PROJECT_SECTOR = {
 }
 
 
+# Titoli mostrati sul sito in forma più chiara del PDF (codice progetto -> titolo).
+# "ERRATA" è la sigla del progetto, ma al visitatore può sembrare una "errata corrige".
+TITLE_OVERRIDE = {
+    "2026PFKX9H": "ERror-aware Reasoning: Algebraic and proof Theoretic Approaches",
+}
+
+
+def apply_title_overrides(units: list[dict]) -> list[dict]:
+    for u in units:
+        if u['project'] in TITLE_OVERRIDE:
+            u['titolo'] = TITLE_OVERRIDE[u['project']]
+    return units
+
+
 def assign_sectors(units: list[dict], item: dict) -> list[dict]:
     """Segna da quale graduatoria unica arrivano le unità e applica il settore noto."""
     if not item['sector'].endswith('-GU'):
@@ -342,7 +356,7 @@ def refresh(force: bool = False) -> dict:
         seen = by_code.get(u['unit'])
         if seen is None or ('fonte' in seen and 'fonte' not in u):
             by_code[u['unit']] = u
-    units = list(by_code.values())
+    units = apply_title_overrides(list(by_code.values()))
     if not sources or not units:
         raise RuntimeError("Nessun risultato valido: conservata la fotografia precedente")
     snapshot.update({
