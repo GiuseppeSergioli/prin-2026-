@@ -6,7 +6,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / 'scripts'))
-from refresh import MANUAL_SOURCES, PROJECT_SECTOR, annex_url, assign_sectors, category, discover, parse_annex, parse_rows, validate  # noqa: E402
+from refresh import MANUAL_SOURCES, PROJECT_SECTOR, annex_url, apply_title_overrides, assign_sectors, category, discover, parse_annex, parse_rows, validate  # noqa: E402
 
 
 PE_GU_TEXT = ''' Cofinanziamento Contributo MUR 
@@ -173,6 +173,16 @@ class RefreshTest(unittest.TestCase):
             self.assertRegex(code, r"^2026[A-Z0-9]{6}$")
             self.assertTrue(re.fullmatch(r"(LS|PE|SH)\d{1,2}|IA|CYB|[A-Z-]+", sector), sector)
 
+    def test_title_override_only_touches_listed_projects(self):
+        units = [
+            {"project": "2026PFKX9H", "titolo": "ERror-aware Reasoning: Algebraic and proof Theoretic Approaches (ERRATA)"},
+            {"project": "2026P5XAWZ", "titolo": "Sensing-enabled MMICs (SMART)"},
+        ]
+        out = apply_title_overrides(units)
+        self.assertEqual(out[0]["titolo"], "ERror-aware Reasoning: Algebraic and proof Theoretic Approaches")
+        self.assertEqual(out[1]["titolo"], "Sensing-enabled MMICs (SMART)")
+        self.assertEqual(out, apply_title_overrides(out))
+
     def test_annex_with_graduatoria_name_is_found(self):
         page = "https://www.mur.gov.it/it/atti-e-normativa/x"
         base = "https://www.mur.gov.it/sites/default/files/2026-10/"
@@ -213,7 +223,8 @@ class RefreshTest(unittest.TestCase):
             self.assertEqual((sum(u['mur'] for u in by_program['ordinary']),sum(u['mur'] for u in by_program['hybrid'])),
                              (155398008,23197367))
         for source in data['sources']:
-            matching = [u for u in units if (u['program'],u['sector']) == (source['program'],source['sector'])]
+            # Le unità delle graduatorie uniche hanno il settore reale, ma restano legate alla loro fonte.
+            matching = [u for u in units if (u['program'],u.get('fonte', u['sector'])) == (source['program'],source['sector'])]
             self.assertEqual(len(matching),source['units'])
             self.assertEqual(sum(u['mur'] for u in matching),source['total'])
         for p in by_program:
