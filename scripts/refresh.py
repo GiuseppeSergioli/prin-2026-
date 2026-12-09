@@ -18,6 +18,8 @@ import unicodedata
 import urllib.error
 import urllib.parse
 import urllib.request
+
+import staff as staff_data
 from pathlib import Path
 
 from lxml import html
@@ -365,6 +367,10 @@ def refresh(force: bool = False) -> dict:
         'coverage': {k: sorted(v) for k, v in coverage.items()},
         'warnings': warnings,
     })
+    try:
+        snapshot['staff'] = staff_data.update(snapshot.get('staff'), snapshot['units'], now, force)
+    except Exception as exc:  # noqa: BLE001 - il personale non deve mai bloccare i risultati PRIN
+        print(f"Personale: errore inatteso ({exc})")
     if any(s.get('origin') == 'MUR Tabella B' for s in sources):
         snapshot['provenance'] = 'Tabelle B ufficiali MUR; i settori ancora in attesa di verifica conservano la trascrizione iniziale.'
     if not warnings:
