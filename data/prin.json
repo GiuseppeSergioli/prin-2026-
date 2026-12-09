@@ -1,7 +1,7 @@
 {
  "schema": 1,
  "asOf": "2026-12-09",
- "checkedAt": "2026-12-09T03:40:52+00:00",
+ "checkedAt": "2026-12-09T09:45:12+00:00",
  "warnings": [],
  "provenance": "Tabelle B ufficiali MUR, acquisite e verificate automaticamente.",
  "coverage": {
@@ -21370,5 +21370,10 @@
    "titolo": "M.E.A.N.S.",
    "source": "https://www.mur.gov.it/sites/default/files/2026-10/SH8_Tabella_B_Progetti%20finanziati.pdf"
   }
- ]
+ ],
+ "staff": {
+  "status": "error",
+  "error": "Nessun file CSV del personale universitario trovato sul portale USTAT personale universitario: Download non riuscito: https://dati-ustat.mur.gov.it/api/3/action/package_search?q=personale+universitario&rows=50 (<urlopen error timed out>); personale docente ricercatore ateneo: Download non riuscito: https://dati-ustat.mur.gov.it/api/3/action/package_search?q=personale+docente+ricercatore+ateneo&rows=50 (<urlopen error timed out>)",
+  "fetchedAt": "2026-12-09"
+ }
 }
