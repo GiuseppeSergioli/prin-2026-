@@ -85,3 +85,21 @@ dialog{border:0;border-radius:18px;padding:0;width:min(700px,calc(100% - 28px));
 @media(max-width:800px){.sector-field{grid-column:span 2;order:1}.clear-btn{order:2}.sector-menu{left:0;right:0;width:auto}}
 /* Progetti ripescati con la graduatoria unica */
 .rescued{display:inline-block;margin-left:6px;padding:1px 8px;border-radius:999px;background:#ffe6d6;color:#8f4416;font-size:10.5px;font-weight:700;letter-spacing:.01em;vertical-align:1px;white-space:nowrap}
+/* Rapporto con il personale (riquadro separato nel dettaglio sede) */
+.staff-box{margin:18px 0 18px;padding:16px 18px 14px;border:1px solid #d9d3f0;border-radius:14px;background:#f7f5fd}
+.staff-head{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:4px 14px;margin-bottom:12px}
+.staff-head h3{margin:0;font-size:14px;color:var(--navy)}
+.staff-head span{font-size:11px;color:#6d6a86}
+.staff-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.staff-grid>div{padding:10px 12px;border-radius:10px;background:#fff;border:1px solid #e6e1f6}
+.staff-grid strong{display:block;font-size:20px;line-height:1.15;color:var(--navy)}
+.staff-grid em{display:block;margin-top:2px;font-style:normal;font-size:12px;font-weight:650;color:var(--navy)}
+.staff-grid small{display:block;margin-top:3px;font-size:11px;line-height:1.35;color:var(--muted)}
+.staff-index{border-color:#c9bff0!important;background:#efeafc!important}
+.staff-bars{display:grid;gap:7px;margin:12px 2px 2px}
+.staff-bars div{position:relative;height:20px;border-radius:6px;background:#ece8f8;overflow:hidden}
+.staff-bars i{position:absolute;inset:0 auto 0 0;background:#b9aee8;border-radius:6px}
+.staff-bars i.f{background:#5bbf9a}
+.staff-bars b{position:relative;z-index:1;display:block;padding:0 9px;font-size:11px;line-height:20px;font-weight:650;color:var(--navy)}
+.staff-note{margin:10px 2px 0;font-size:11px;line-height:1.45;color:#6d6a86}
+@media(max-width:800px){.staff-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}

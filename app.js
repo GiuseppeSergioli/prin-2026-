@@ -194,6 +194,44 @@
     $('exportBtn').disabled = state.filtered.length === 0;
     syncQuery();
   }
+  /* Rapporto con il personale: quota dei finanziamenti ÷ quota del personale (atenei, tutti i settori). */
+  const pct = (v) => `${(v * 100).toLocaleString('it-IT', {minimumFractionDigits: v < 0.01 ? 2 : 1, maximumFractionDigits: v < 0.01 ? 2 : 1})}%`;
+  function staffStats(data) {
+    const s = data.staff;
+    if (!s || !['ok', 'stale'].includes(s.status) || !s.byCf || !s.nationalTotal) return null;
+    const fund = {};
+    for (const u of data.units) fund[u.cf] = (fund[u.cf] || 0) + Number(u.mur);
+    let fundTotal = 0;
+    for (const cf of Object.keys(s.byCf)) fundTotal += fund[cf] || 0;
+    return fundTotal > 0 ? {fund, fundTotal, staffTotal: s.nationalTotal} : null;
+  }
+  function staffBox(cf) {
+    const info = state.data.staff?.byCf?.[cf];
+    if (!state.staff || !info || !info.total) return '';
+    const {fund, fundTotal, staffTotal} = state.staff;
+    const own = fund[cf] || 0, fundShare = own / fundTotal, staffShare = info.total / staffTotal;
+    const index = fundShare / staffShare;
+    const verdict = index > 1.05 ? 'sopra la media nazionale' : index < 0.95 ? 'sotto la media nazionale' : 'in linea con la media nazionale';
+    const top = Math.max(fundShare, staffShare) || 1;
+    const year = String(state.data.staff.asOf || '').slice(0, 4);
+    return `<section class="staff-box" aria-labelledby="staffTitle"><div class="staff-head"><h3 id="staffTitle">Rapporto con il personale</h3><span>Tutti i settori · PRIN + Hybrid · non cambia con i filtri</span></div>`
+      + `<div class="staff-grid"><div><strong>${fmt.format(info.total)}</strong><em>docenti e ricercatori</em><small>${fmt.format(info.ord)} ordinari · ${fmt.format(info.assoc)} associati · ${fmt.format(info.ric)} ricercatori</small></div>`
+      + `<div><strong>${pct(staffShare)}</strong><em>del personale degli atenei</em><small>su ${fmt.format(staffTotal)} in Italia</small></div>`
+      + `<div><strong>${pct(fundShare)}</strong><em>dei finanziamenti agli atenei</em><small>${escape(compact(own))} su ${escape(compact(fundTotal))}</small></div>`
+      + `<div class="staff-index"><strong>${index.toLocaleString('it-IT', {minimumFractionDigits: 2, maximumFractionDigits: 2})}</strong><em>indice di rendimento</em><small>${verdict} · 1,00 = proporzionale</small></div></div>`
+      + `<div class="staff-bars" aria-hidden="true"><div><b>Quota del personale</b><i style="width:${(staffShare / top * 100).toFixed(1)}%"></i></div><div><b>Quota dei finanziamenti</b><i class="f" style="width:${(fundShare / top * 100).toFixed(1)}%"></i></div></div>`
+      + `<p class="staff-note">Personale: professori ordinari e associati, ricercatori a tempo indeterminato e determinato${year ? ` al 31/12/${year}` : ''} (MUR · USTAT). Comprende anche RTD che per contratto non potevano candidarsi: la quota del personale è quindi leggermente per eccesso.${state.data.staff.status === 'stale' ? ' Dati non aggiornati: l’ultimo controllo non è riuscito.' : ''}</p></section>`;
+  }
+  function staffNote() {
+    const s = state.data.staff, el = $('staffNote');
+    if (!el) return;
+    if (s && ['ok', 'stale'].includes(s.status)) {
+      const src = s.source?.url ? `<a href="${escape(s.source.url)}" target="_blank" rel="noopener">${escape(s.source.title || 'USTAT')}</a>` : 'USTAT';
+      el.innerHTML = `Dati sul personale: ${src}, al ${escape(dateLabel(s.asOf))}${s.status === 'stale' ? ' (ultimo aggiornamento non riuscito)' : ''}.`;
+    } else {
+      el.textContent = 'Dati sul personale non ancora disponibili: il riquadro “Rapporto con il personale” resta nascosto.';
+    }
+  }
   function detail(key) {
     const row = state.ranking.find(r => r.key === key);
     if (!row) return;
@@ -209,7 +247,7 @@
       project.amount += Number(u.mur);
     }
     const list = [...projects.values()].sort((a,b) => b.amount-a.amount);
-    $('detailContent').innerHTML = `<div class="detail-metrics"><div><strong>${fmt.format(row.projects.size)}</strong><span>progetti distinti</span></div><div><strong>${fmt.format(row.pi.size)} / ${fmt.format(row.ru.size)}</strong><span>come PI / RU</span></div><div><strong>${escape(compact(row.funding))}</strong><span>contributo MUR</span></div></div><p class="detail-split">Contributo come PI: <strong>${escape(currency(row.piFunding))}</strong> · Come RU: <strong>${escape(currency(row.ruFunding))}</strong></p><p class="detail-heading">Progetti e unità (${list.length})</p>` + list.map(p => `<article class="project-card"><div class="project-top"><div><strong>${escape(p.title)}</strong><small>${escape(programName(p.program))} · ${escape(sectorName(p.sector))} · ${escape(p.code)}${p.rescued ? ' <span class="rescued" title="Finanziato con lo scorrimento della graduatoria unica">Ripescato</span>' : ''}</small></div><span class="project-amount">${escape(currency(p.amount))}</span></div>${p.units.map(u => `<div class="project-bottom"><span><span class="role-chip ${u.role==='RU'?'ru':''}">${escape(u.role)}</span> ${escape(u.responsabile)} · ${escape(u.unit)}</span>${safeSource(u.source) ? `<a href="${escape(safeSource(u.source))}" target="_blank" rel="noopener noreferrer">Tabella B ↗</a>` : ''}</div>`).join('')}</article>`).join('');
+    $('detailContent').innerHTML = `<div class="detail-metrics"><div><strong>${fmt.format(row.projects.size)}</strong><span>progetti distinti</span></div><div><strong>${fmt.format(row.pi.size)} / ${fmt.format(row.ru.size)}</strong><span>come PI / RU</span></div><div><strong>${escape(compact(row.funding))}</strong><span>contributo MUR</span></div></div><p class="detail-split">Contributo come PI: <strong>${escape(currency(row.piFunding))}</strong> · Come RU: <strong>${escape(currency(row.ruFunding))}</strong></p>${staffBox(row.key)}<p class="detail-heading">Progetti e unità (${list.length})</p>` + list.map(p => `<article class="project-card"><div class="project-top"><div><strong>${escape(p.title)}</strong><small>${escape(programName(p.program))} · ${escape(sectorName(p.sector))} · ${escape(p.code)}${p.rescued ? ' <span class="rescued" title="Finanziato con lo scorrimento della graduatoria unica">Ripescato</span>' : ''}</small></div><span class="project-amount">${escape(currency(p.amount))}</span></div>${p.units.map(u => `<div class="project-bottom"><span><span class="role-chip ${u.role==='RU'?'ru':''}">${escape(u.role)}</span> ${escape(u.responsabile)} · ${escape(u.unit)}</span>${safeSource(u.source) ? `<a href="${escape(safeSource(u.source))}" target="_blank" rel="noopener noreferrer">Tabella B ↗</a>` : ''}</div>`).join('')}</article>`).join('');
     const dialog = $('detailDialog');
     dialog.showModal();
     syncQuery();
@@ -237,8 +275,9 @@
       if (!Array.isArray(data.units) || !Array.isArray(data.sources) || !data.coverage) throw new Error('Formato dati non riconosciuto');
       const changed = JSON.stringify([data.checkedAt,data.asOf,data.warnings]) !== JSON.stringify([state.data?.checkedAt,state.data?.asOf,state.data?.warnings]);
       state.data = data;
+      state.staff = staffStats(data);
       if (initial) query();
-      refreshOptions(); sourceStats(); render();
+      refreshOptions(); sourceStats(); staffNote(); render();
       if (initialSeat) {
         detail(initialSeat);
       } else if (changed && !initial) toast('Risultati aggiornati');
