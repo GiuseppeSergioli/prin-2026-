@@ -1,7 +1,7 @@
 {
  "schema": 1,
- "asOf": "2026-12-10",
- "checkedAt": "2026-12-10T14:20:43+00:00",
+ "asOf": "2026-12-11",
+ "checkedAt": "2026-12-11T09:09:19+00:00",
  "warnings": [],
  "provenance": "Tabelle B ufficiali MUR, acquisite e verificate automaticamente.",
  "coverage": {
@@ -21374,6 +21374,6 @@
  "staff": {
   "status": "error",
   "error": "Nessun file CSV del personale universitario trovato sul portale USTAT personale universitario: Download non riuscito: https://dati-ustat.mur.gov.it/api/3/action/package_search?q=personale+universitario&rows=50 (<urlopen error timed out>); personale docente ricercatore ateneo: Download non riuscito: https://dati-ustat.mur.gov.it/api/3/action/package_search?q=personale+docente+ricercatore+ateneo&rows=50 (<urlopen error timed out>)",
-  "fetchedAt": "2026-12-10"
+  "fetchedAt": "2026-12-11"
  }
 }
