@@ -1,9 +1,11 @@
 {
  "schema": 1,
  "asOf": "2026-12-19",
- "checkedAt": "2026-12-19T11:55:01+00:00",
- "warnings": [],
- "provenance": "Tabelle B ufficiali MUR, acquisite e verificate automaticamente.",
+ "checkedAt": "2026-12-19T16:57:00+00:00",
+ "warnings": [
+  "Indice hybrid: Impossibile leggere https://prin.mur.gov.it/Pages/Index/321: The read operation timed out"
+ ],
+ "provenance": "Tabelle B ufficiali MUR; i settori ancora in attesa di verifica conservano la trascrizione iniziale.",
  "coverage": {
   "ordinary": [
    "LS-GU",
