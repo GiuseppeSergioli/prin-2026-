@@ -1,11 +1,9 @@
 {
  "schema": 1,
- "asOf": "2026-12-19",
- "checkedAt": "2026-12-19T21:11:54+00:00",
- "warnings": [
-  "Indice hybrid: Impossibile leggere https://prin.mur.gov.it/Pages/Index/321: The read operation timed out"
- ],
- "provenance": "Tabelle B ufficiali MUR; i settori ancora in attesa di verifica conservano la trascrizione iniziale.",
+ "asOf": "2026-12-20",
+ "checkedAt": "2026-12-20T04:50:50+00:00",
+ "warnings": [],
+ "provenance": "Tabelle B ufficiali MUR, acquisite e verificate automaticamente.",
  "coverage": {
   "ordinary": [
    "LS-GU",
@@ -21376,6 +21374,6 @@
  "staff": {
   "status": "error",
   "error": "Nessun file CSV del personale universitario trovato sul portale USTAT personale universitario: Download non riuscito: https://dati-ustat.mur.gov.it/api/3/action/package_search?q=personale+universitario&rows=50 (<urlopen error timed out>); personale docente ricercatore ateneo: Download non riuscito: https://dati-ustat.mur.gov.it/api/3/action/package_search?q=personale+docente+ricercatore+ateneo&rows=50 (<urlopen error timed out>)",
-  "fetchedAt": "2026-12-19"
+  "fetchedAt": "2026-12-20"
  }
 }
