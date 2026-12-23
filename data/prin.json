@@ -1,7 +1,7 @@
 {
  "schema": 1,
  "asOf": "2026-12-21",
- "checkedAt": "2026-12-23T05:52:01+00:00",
+ "checkedAt": "2026-12-23T13:37:04+00:00",
  "warnings": [
   "Indice ordinary: Impossibile leggere https://prin.mur.gov.it/Pages/Index/301: HTTP 202",
   "Indice hybrid: Impossibile leggere https://prin.mur.gov.it/Pages/Index/321: HTTP 202"
